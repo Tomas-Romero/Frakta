@@ -89,6 +89,14 @@ El módulo de import/export JSON completo se construye antes que cualquier módu
 - [x] Íconos en ejercicios planificados (Rutina) y registrados (Registro), badge de PR calculado en la lista
 - [x] Nueva pestaña "Reportes" con progreso de peso máximo, récord personal y constancia semanal
 
+## Fase 13 — Tests y CI
+
+- [x] Vitest + `fake-indexeddb`: 219 tests sobre la liquidación de gastos, la capa de Dexie, las migraciones/backup y las reglas de dominio
+- [x] Zona horaria fija (Argentina) en los tests para cazar bugs de fechas que CI en UTC no vería
+- [x] Dos bugs reales encontrados y corregidos (semana de las sesiones de Hábitos, próxima clase de la semana siguiente)
+- [x] GitHub Actions (`.github/workflows/ci.yml`): lint, tests y build en cada push
+- [ ] Tests E2E con Playwright (flujo de punta a punta y componentes de UI): fuera de alcance por ahora
+
 ---
 
-**Estado actual: 12 fases completas.**
+**Estado actual: 13 fases (12 completas, la 13 con un punto opcional pendiente).**

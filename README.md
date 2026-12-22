@@ -10,11 +10,17 @@
 
 <p align="center">
   <img alt="React" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white">
   <img alt="Dexie" src="https://img.shields.io/badge/Dexie.js-IndexedDB-4f7a62">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-instalable-8fbfa0">
   <img alt="Backend" src="https://img.shields.io/badge/backend-ninguno-c7a24a">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-Vitest-6e9f18?logo=vitest&logoColor=white">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Tomas-Romero/Frakta/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Tomas-Romero/Frakta/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://frakta.tarctech.com"><strong>▶ Probarlo en vivo: frakta.tarctech.com</strong></a>
 </p>
 
 ---
@@ -26,6 +32,28 @@ Frakta es una SPA (single-page app) de organización académica y personal: hora
 La particularidad más grande no es una feature puntual, sino una decisión de arquitectura: **no hay backend**. No hay servidor, no hay cuenta de usuario, no hay login, no hay ninguna llamada de red para guardar tus datos. Todo lo que cargás vive en el propio navegador, en IndexedDB. El único mecanismo de respaldo es exportar/importar un archivo `.json` a mano — vos sos dueño del archivo, no un servidor de un tercero.
 
 Eso trae ventajas reales (privacidad total, cero latencia de red, funciona sin conexión) y también una responsabilidad real: si borrás los datos del navegador sin haber exportado un backup, se pierden. La app te lo recuerda activamente en Ajustes.
+
+## ¿Por qué local-first y sin backend?
+
+No es una limitación del proyecto, es la decisión de diseño central. Los datos aparecen en el navegador y ahí se quedan: no hay servidor, base de datos remota, cuentas ni login.
+
+**Por qué lo elegí así**
+
+- **Son datos íntimos.** Notas, plata, rutina de entrenamiento, a qué hora estás en cada lugar. La forma más simple de que no se filtren es que nunca salgan del dispositivo: no hay un servidor que pueda ser vulnerado porque no existe.
+- **Cero costo y cero mantenimiento.** Son archivos estáticos: se sirven desde cualquier hosting gratuito. No hay base que respaldar, ni sesiones, ni recuperación de contraseñas, ni nada que se caiga a las 3 AM.
+- **Es instantánea y funciona sin conexión.** Cada lectura y escritura es local (IndexedDB vía Dexie), sin esperar a una red. Instalada como PWA sirve igual en el colectivo sin señal.
+- **Vos sos dueño de los datos.** Exportás todo a un `.json` legible cuando quieras y lo importás en otro dispositivo; no hay un tercero que te los retenga.
+
+**Qué se paga a cambio (y cómo lo encaré)**
+
+| Costo | Cómo se resolvió |
+|---|---|
+| No hay sincronización automática entre dispositivos | Respaldo exportable/importable; y para lo que más lo necesita (gastos compartidos con amigos) un traspaso por **QR o archivo**, sin servidor. |
+| Si el navegador borra los datos, se pierden | Se pide almacenamiento persistente, y la app recuerda activamente hacer un backup si pasaron más de 14 días. |
+| No hay colaboración en tiempo real ni multiusuario | Fuera de alcance a propósito. Si el producto lo necesitara, ahí sí habría que sumar un backend. |
+| Las migraciones de esquema corren en el dispositivo de cada usuario, sin red de seguridad | El esquema está versionado y hay dos caminos de migración (la de Dexie sobre datos vivos y la de los backups importados), ambos cubiertos por tests contra datos viejos reales. |
+
+Dicho al revés: un backend se justifica cuando hay datos compartidos entre usuarios, notificaciones push garantizadas o sincronización transparente. Frakta no necesita nada de eso para cumplir su objetivo, así que agregarlo sería complejidad (y superficie de ataque) sin retorno.
 
 ## ¿Para qué sirve?
 
@@ -123,17 +151,16 @@ Pantalla de entrada, **de solo lectura** — ningún widget tiene un formulario 
 | Fechas | **date-fns** | Tree-shakeable — solo se empaqueta lo que se usa. |
 | Validación | **Zod + React Hook Form** | El mismo esquema valida formularios *y* los archivos importados (JSON/CSV) antes de tocar la base local. |
 | QR | **qrcode** + **qr-scanner** + **lz-string** | Generar y leer el código, comprimiendo el JSON del evento para que entre en un QR legible con cámara de celular. |
+| Tests | **Vitest** + **fake-indexeddb** | Vitest reutiliza el pipeline de Vite (TypeScript, alias) sin config extra; `fake-indexeddb` permite probar la capa de Dexie (transacciones, migraciones) sin navegador. Ver [cómo está probado](#cómo-está-probado). |
 | PWA | **vite-plugin-pwa** | Service worker propio (`injectManifest`) con precache del código y un handler de Periodic Background Sync. |
 
 ## ¿Cómo lo veo funcionando? (live demo)
 
-Todavía no hay una demo pública desplegada. Como es una SPA 100% del lado del cliente (sin backend, sin variables de entorno, sin base de datos remota), se podría desplegar tal cual a un host estático — Vercel, Netlify o GitHub Pages — con solo apuntarlo al comando `npm run build` y servir la carpeta `dist/`. Si querés, pedímelo y lo dejamos andando.
-
-Mientras tanto, la sección de abajo te levanta el proyecto local en menos de un minuto.
+**https://frakta.tarctech.com** — se puede usar directo, sin registrarse. Empieza vacía; para verla con datos cargados, bajá [`frakta-demo.json`](frakta-demo.json) de este repo e importalo desde **Ajustes → Importar backup**. Todo lo que cargues queda en tu propio navegador.
 
 ## ¿Cómo lo corro en mi máquina?
 
-**Requisitos**: Node.js 20 o superior y npm. Nada más — no hay backend que levantar, ni variables de entorno, ni base de datos que configurar.
+**Requisitos**: Node.js 22.12 o superior (para correr la app alcanza con 20.19+, pero Vitest pide 22.12+) y npm. Nada más — no hay backend que levantar, ni variables de entorno, ni base de datos que configurar.
 
 ```bash
 git clone https://github.com/Tomas-Romero/Frakta.git
@@ -150,7 +177,35 @@ Otros comandos disponibles:
 npm run build     # build de producción (tsc -b && vite build) en dist/
 npm run preview   # sirve ese build localmente para probarlo
 npm run lint      # oxlint
+npm test          # corre la suite de tests una vez (Vitest)
+npm run test:watch # tests en modo watch mientras desarrollás
 ```
+
+## ¿Cómo está probado?
+
+`npm test` corre **219 tests en 17 archivos** en unos 5 segundos, y el mismo comando corre en GitHub Actions en cada push junto con el lint y el build (ver [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+La idea fue probar **la lógica que puede romperse sin que nadie se dé cuenta**, no perseguir un porcentaje de cobertura:
+
+| Área | Qué se prueba |
+|---|---|
+| **Liquidación de gastos compartidos** | El algoritmo goloso con casos borde (grupo vacío, un solo deudor, deudas que se cancelan entre sí o en cadena, montos iguales, redondeo de centavos), más una prueba de propiedades con 500 eventos aleatorios de semilla fija: la suma siempre cierra en cero, nadie se paga a sí mismo, nunca más de N-1 transferencias. Incluye el contraejemplo mínimo donde el goloso no es óptimo (ver abajo). |
+| **Capa de Dexie** | Cascada al borrar una materia, "una sola rutina activa", limpieza de referencias al borrar un participante, remapeo de ids al importar un evento por QR, y las dos *race conditions* de lectura+escritura (`actualizarConfig`, nutrición) verificadas con escrituras concurrentes. |
+| **Migraciones y backup** | La cadena v1→v4 sobre JSON, la migración `.upgrade()` de Dexie sobre una base v3 armada a mano, el "todo o nada" del import (un archivo con una fila mala no toca la base), el ida y vuelta exportar→borrar→importar, y que el propio `frakta-demo.json` (un backup v2 real) migre e importe. |
+| **Reglas de dominio** | Recurrencia del calendario (fin de mes, 29 de febrero, cruce de año), nota necesaria para aprobar, métricas académicas/financieras/de entrenamiento, vencimientos de suscripciones, layout del horario, próxima clase. |
+| **Entrada y salida de datos** | Import/export de CSV en formato argentino, formato numérico AR, payload comprimido del QR (ida y vuelta, rechazo de basura y de versiones ajenas). |
+
+Algunas decisiones sobre cómo se probó:
+
+- **Zona horaria fija en Argentina.** Los tests fijan `TZ=America/Argentina/Buenos_Aires` antes de arrancar: los bugs de fechas "corridas un día" solo aparecen al oeste de UTC y en CI (que corre en UTC) pasarían de largo. Así se encontró un bug real (abajo).
+- **Se verificó que los tests puedan fallar.** Para las piezas críticas (redondeo de la liquidación, transacciones, cascada de borrado, migraciones, recorte de fin de mes) se rompió el código a propósito, una mutación a la vez, y se confirmó que la suite la detecta.
+- **Sin dependencias pesadas.** Solo Vitest y `fake-indexeddb`, sin jsdom ni Playwright.
+
+**Bugs que encontraron los propios tests** (corregidos): el reporte de constancia semanal de Hábitos mandaba a la semana anterior las sesiones del lunes (parseaba `'2026-09-14'` como UTC); y "próxima clase" devolvía `null` si tu única clase era hoy y ya había empezado, en lugar de mostrar la de la semana que viene.
+
+**Limitaciones conocidas, documentadas en los propios tests:** el algoritmo goloso a veces hace una transferencia más que el óptimo (por ejemplo `{+7, +6, −6, −5, −2}` da 4 en vez de 3), porque minimizar de verdad es NP-difícil; `parseNumeroAr('1.5')` da 15 porque en formato argentino el punto es separador de miles; y un gasto cuyo único consumidor fue borrado queda "huérfano" y su pagador figura a favor de plata que nadie debe.
+
+**Qué no está cubierto, a propósito:** los componentes de React y formularios (la lógica de dominio vive en funciones puras ya probadas, y probar el render exigiría sumar jsdom y Testing Library para poco retorno); la exportación a Excel (ExcelJS, donde probar estilos de celda sería frágil); la cámara del escáner QR, las notificaciones, el service worker y los hooks de tema/paleta (dependen de APIs del navegador real, no de lógica propia). Cubrir el flujo de punta a punta sería trabajo de un test E2E (Playwright), que queda como siguiente paso.
 
 ## ¿Qué partes interesantes tiene?
 
