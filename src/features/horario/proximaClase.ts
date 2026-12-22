@@ -10,11 +10,11 @@ export interface ProximaClase {
   cuando: string; // "Hoy 14:00", "Mañana 09:00", "Miércoles 09:00"
 }
 
-/** Próximo bloque de horario desde `ahora`, recorriendo hasta 7 días hacia adelante. */
+/** Próximo bloque de horario desde `ahora`, recorriendo hasta 7 días hacia adelante (incluido el mismo día de la semana que viene). */
 export function proximaClase(bloques: BloqueHorario[], ahora: Date): ProximaClase | null {
   const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes();
 
-  for (let offset = 0; offset < 7; offset++) {
+  for (let offset = 0; offset <= 7; offset++) {
     const diaJs = (ahora.getDay() + offset) % 7;
     const dia = ORDEN_JS_A_DIA[diaJs];
     const delDia = bloques

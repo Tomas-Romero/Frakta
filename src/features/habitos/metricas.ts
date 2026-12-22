@@ -1,4 +1,4 @@
-import { startOfWeek, format } from 'date-fns';
+import { startOfWeek, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { RegistroEjercicio } from '@/types/models';
 
@@ -78,7 +78,7 @@ export function volumenPorSemana(registros: RegistroEjercicio[], semanas = 8): V
   const porSemana = new Map<string, { inicio: Date; sesiones: number; volumenKg: number }>();
 
   for (const r of registros) {
-    const inicioSemana = startOfWeek(new Date(r.fecha), { weekStartsOn: 1 });
+    const inicioSemana = startOfWeek(parseISO(r.fecha), { weekStartsOn: 1 });
     const clave = format(inicioSemana, 'yyyy-MM-dd');
     const actual = porSemana.get(clave) ?? { inicio: inicioSemana, sesiones: 0, volumenKg: 0 };
     actual.sesiones += 1;
